@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import logging
 import time
+import logging
 from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ def run_analysis(values: List[float]) -> Dict[str, Any]:
     """
     t_start = time.time()
     logger.info("═" * 60)
-    logger.info("🚀 Analysis started: %s", values)
+    logger.info("Analysis started")
 
     # ── 1. ML prediction ────────────────────────────────────────────
     from backend.services.ds_service import predict
@@ -44,13 +44,6 @@ def run_analysis(values: List[float]) -> Dict[str, Any]:
     t0          = time.time()
     explanation = generate_explanation(ds_output)
     logger.info("✅ Explanation done in %.0f ms", (time.time() - t0) * 1000)
-
-    # ── 3. Persist to history (non-fatal) ───────────────────────────
-    try:
-        from backend.services.history_service import save_record
-        save_record(values, ds_output)
-    except Exception as exc:
-        logger.warning("⚠️  History save failed (non-fatal): %s", exc)
 
     total_ms = (time.time() - t_start) * 1000
     logger.info("🏁 Analysis complete in %.0f ms total", total_ms)

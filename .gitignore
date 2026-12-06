@@ -18,6 +18,3 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
-
-# Data files
-data/history.json

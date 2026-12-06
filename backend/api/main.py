@@ -3,8 +3,10 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from datetime import datetime
+from threading import Lock
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -18,6 +20,29 @@ logging.basicConfig(
     format="%(asctime)s  %(name)s  %(levelname)s  %(message)s",
 )
 logger = logging.getLogger(__name__)
+_ANALYSIS_RATE_LIMIT = 30
+_RATE_WINDOW_SECONDS = 60
+_MAX_TRACKED_CLIENTS = 2_048
+_analysis_windows: OrderedDict[str, List[float]] = OrderedDict()
+_analysis_windows_lock = Lock()
+
+
+def _check_analysis_rate_limit(client_ip: str) -> None:
+    now = time.monotonic()
+    with _analysis_windows_lock:
+        timestamps = [
+            timestamp
+            for timestamp in _analysis_windows.get(client_ip, [])
+            if now - timestamp < _RATE_WINDOW_SECONDS
+        ]
+        if len(timestamps) >= _ANALYSIS_RATE_LIMIT:
+            raise HTTPException(status_code=429, detail="Analysis rate limit exceeded. Try again shortly.")
+
+        timestamps.append(now)
+        _analysis_windows[client_ip] = timestamps
+        _analysis_windows.move_to_end(client_ip)
+        while len(_analysis_windows) > _MAX_TRACKED_CLIENTS:
+            _analysis_windows.popitem(last=False)
 
 
 # ── Pydantic response models ─────────────────────────────────────────────────
@@ -138,6 +163,7 @@ def health() -> HealthResponse:
 
 @app.post("/analyze", response_model=AnalysisResponse, tags=["Analysis"])
 def analyze(
+    request: Request,
     v1: float = Query(default=50.0, ge=0, le=100),
     v2: float = Query(default=5.0, ge=0, le=15),
     v3: float = Query(default=25.0, ge=0, le=60),
@@ -150,6 +176,8 @@ def analyze(
     - **v3**: Customer tenure in months (0–60)
     """
     t0 = time.time()
+
+    _check_analysis_rate_limit(request.client.host if request.client else "unknown")
 
     _validate(v1, v2, v3)
 

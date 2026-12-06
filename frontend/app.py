@@ -267,23 +267,18 @@ def _simulate(v1: float, v2: float, v3: float, change: float) -> Dict[str, Any]:
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 def _risk_dot(prob: float) -> str:
-    if prob >= 0.80: return "●"
-    if prob >= 0.60: return "●"
-    if prob >= 0.40: return "●"
     return "●"
 
 
 def _risk_color(prob: float) -> str:
-    if prob >= 0.80: return "#dc2626"
-    if prob >= 0.60: return "#ea580c"
-    if prob >= 0.40: return "#ca8a04"
+    if prob >= 0.50: return "#dc2626"
+    if prob >= 0.03: return "#ca8a04"
     return "#16a34a"
 
 
-def _risk_css_class(prob: float) -> str:
-    if prob >= 0.80: return "risk-critical"
-    if prob >= 0.60: return "risk-high"
-    if prob >= 0.40: return "risk-medium"
+def _risk_css_class(risk: str) -> str:
+    if risk == "High": return "risk-critical"
+    if risk == "Medium": return "risk-medium"
     return "risk-low"
 
 
@@ -305,15 +300,14 @@ def _gauge(prob: float) -> go.Figure:
             "bgcolor": "white",
             "borderwidth": 0,
             "steps": [
-                {"range": [0,  30], "color": "rgba(22,163,74,.12)"},
-                {"range": [30, 60], "color": "rgba(202,138,4,.12)"},
-                {"range": [60, 80], "color": "rgba(234,88,12,.12)"},
-                {"range": [80,100], "color": "rgba(220,38,38,.12)"},
+                {"range": [0, 3], "color": "rgba(22,163,74,.12)"},
+                {"range": [3, 50], "color": "rgba(202,138,4,.12)"},
+                {"range": [50, 100], "color": "rgba(220,38,38,.12)"},
             ],
             "threshold": {
                 "line": {"color": "#dc2626", "width": 2},
                 "thickness": 0.75,
-                "value": 60,
+                "value": 50,
             },
         },
     ))
@@ -411,7 +405,7 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
     st.markdown("### Analysis Results")
 
     # ── Customer story headline ──
-    css_class = _risk_css_class(prob)
+    css_class = _risk_css_class(risk)
     story     = _customer_story(prob, risk)
     st.markdown(
         f'<div class="{css_class}">'
@@ -530,8 +524,8 @@ def _render_single_analysis_page() -> None:
             except TimeoutError:
                 st.session_state["state"]     = _S.ERROR
                 st.session_state["error_msg"] = (
-                    "The request timed out. The backend is probably waking up on "
-                    "Render's free tier (takes ~30 s). Please try again in a moment."
+                    "The request timed out. The backend may be busy or unavailable; "
+                    "please try again shortly."
                 )
             except Exception as exc:
                 st.session_state["state"]     = _S.ERROR
@@ -631,9 +625,9 @@ def _render_batch_page() -> None:
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
     st.markdown("### Summary")
 
-    high   = len(rdf[rdf["Demo score %"] >= 60])
-    medium = len(rdf[(rdf["Demo score %"] >= 30) & (rdf["Demo score %"] < 60)])
-    low    = len(rdf[rdf["Demo score %"] < 30])
+    high   = len(rdf[rdf["Demo score %"] >= 50])
+    medium = len(rdf[(rdf["Demo score %"] >= 3) & (rdf["Demo score %"] < 50)])
+    low    = len(rdf[rdf["Demo score %"] < 3])
 
     s1, s2, s3, s4 = st.columns(4)
     s1.metric("High Risk",   high)
@@ -680,8 +674,7 @@ def _render_sidebar(backend_online: bool, v1: float = 0, v2: float = 0, v3: floa
         else:
             st.warning(
                 "Backend offline.\n\n"
-                "If you're using Render's free tier, wait ~30 s for it to wake up, "
-                "then try again."
+                "Check the API URL and service status, then try again."
             )
 
         # Live profile insights

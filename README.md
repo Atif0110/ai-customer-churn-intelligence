@@ -19,8 +19,7 @@ The usage scenario only changes an input and compares the resulting toy score. I
 Use Python 3.10 or later and install the API and frontend dependencies:
 
 ```powershell
-python -m pip install -r backend/requirements.txt
-python -m pip install -r frontend/requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Start the API in one terminal:
@@ -43,7 +42,9 @@ LLM_PROVIDER=groq
 ALLOWED_ORIGINS=https://ai-customer-churn-intelligence.streamlit.app,http://localhost:8501
 ```
 
-Without a Groq key, the app returns rule-based commentary. Only Groq is implemented; OpenAI and Gemini providers are not included.
+Without a Groq key, the app returns rule-based commentary. Only Groq is implemented; OpenAI and Gemini providers are not included. Analysis inputs are processed in memory and are not saved by the API.
+
+The API applies a per-process limit of 30 `/analyze` requests per client IP per minute to reduce accidental or abusive Groq usage. The in-memory limiter resets on restart and does not coordinate across multiple workers or instances; use an edge rate limiter for a public multi-instance deployment.
 
 ## API
 

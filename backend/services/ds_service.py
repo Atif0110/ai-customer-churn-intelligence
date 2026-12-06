@@ -95,7 +95,7 @@ except Exception as exc:
 # ---------------------------------------------------------------------------
 
 def _identify_drivers(v1: float, v2: float, v3: float) -> List[str]:
-    """Return plain-English churn signals based on industry benchmarks."""
+    """Return demo profile signals using the toy model's hand-set rules."""
     drivers: List[str] = []
     if v1 < 20:
         drivers.append("Low product engagement")
@@ -142,7 +142,7 @@ def predict(values: List[float]) -> Dict[str, Any]:
     if not ok:
         raise ValueError(msg)
 
-    logger.info("📊 Predicting churn: usage=%.1f  tickets=%.1f  tenure=%.1f", v1, v2, v3)
+    logger.info("Scoring illustrative demo profile")
 
     # --- score ---
     arr  = np.array([[v1, v2, v3]], dtype=np.float32)
