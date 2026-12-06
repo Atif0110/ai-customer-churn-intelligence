@@ -65,6 +65,21 @@ st.markdown("""
         letter-spacing: .12em;
         text-transform: uppercase;
     }
+    .sidebar-insight {
+        display: grid;
+        grid-template-columns: .55rem minmax(0, 1fr);
+        gap: .5rem;
+        align-items: start;
+        margin: .55rem 0;
+        color: #26372d;
+        line-height: 1.55;
+    }
+    .sidebar-insight__marker {
+        padding-top: .15rem;
+        color: var(--studio-accent);
+        font-size: .48rem;
+        line-height: 1.8;
+    }
     .block-container { max-width: 1380px; padding-top: 1.8rem; padding-bottom: 3rem; }
     h1, h2, h3, h4, p, label { font-family: "Segoe UI", system-ui, sans-serif; }
     h2, h3, h4 { color: var(--studio-ink); letter-spacing: -.02em; }
@@ -665,7 +680,14 @@ def _render_sidebar(v1: float = 0, v2: float = 0, v3: float = 0) -> None:
                 st.markdown("---")
                 st.markdown("**Profile insights:**")
                 for tip in insights:
-                    st.markdown(f"- {tip}")
+                    display_tip = tip.replace("—", "·").replace("–", "·")
+                    st.markdown(
+                        '<div class="sidebar-insight">'
+                        '<span class="sidebar-insight__marker" aria-hidden="true">●</span>'
+                        f'<span>{escape(display_tip)}</span>'
+                        '</div>',
+                        unsafe_allow_html=True,
+                    )
 
         st.markdown("---")
         st.markdown("""
