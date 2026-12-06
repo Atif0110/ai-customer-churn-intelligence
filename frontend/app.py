@@ -18,13 +18,14 @@ import streamlit as st
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+from frontend.batch_validation import parse_batch_csv  # noqa: E402
 
 # ── Page config (must be first Streamlit call) ──────────────────────────────
 st.set_page_config(
     page_title="Churn Intelligence",
     page_icon="◉",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 logger = logging.getLogger(__name__)
@@ -32,57 +33,78 @@ logger = logging.getLogger(__name__)
 # ── CSS ─────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-    .block-container { max-width: 1320px; padding-top: 2.5rem; }
+    :root {
+        --studio-bg: #faf6ee;
+        --studio-surface: #fffdf9;
+        --studio-ink: #1c1917;
+        --studio-muted: #6e675c;
+        --studio-border: #d6cfc2;
+        --studio-accent: #b84231;
+        --studio-accent-soft: #f2ece0;
+        --studio-mint: #e8f0e8;
+    }
+    .stApp { background: var(--studio-bg); color: var(--studio-ink); }
+    [data-testid="stSidebar"] { background: #f2ece0; border-right: 1px solid var(--studio-border); }
+    .block-container { max-width: 1380px; padding-top: 1.8rem; padding-bottom: 3rem; }
+    h1, h2, h3, h4, p, label { font-family: "Segoe UI", system-ui, sans-serif; }
+    h2, h3, h4 { color: var(--studio-ink); letter-spacing: -.02em; }
+    [data-testid="stBaseButton-primary"] { background: var(--studio-accent); border-color: var(--studio-accent); color: #fff; }
+    [data-testid="stBaseButton-primary"]:hover { background: #963526; border-color: #963526; color: #fff; }
+    button:focus-visible, input:focus-visible, [role="slider"]:focus-visible { outline: 3px solid #1e6b43 !important; outline-offset: 2px; }
     .header-band {
-        padding: 2rem 0 1.8rem;
-        margin: 0 0 2rem;
-        border-top: 1px solid #c9c0b1;
-        border-bottom: 1px solid #c9c0b1;
+        padding: 1.2rem 0 1.35rem;
+        margin: 0 0 1.5rem;
+        border-top: 3px solid var(--studio-ink);
+        border-bottom: 1px solid var(--studio-border);
+        background: transparent;
     }
     .header-band .eyebrow {
         display: block;
         margin-bottom: .8rem;
-        color: #873b32;
-        font: 600 .72rem/1.4 monospace;
-        letter-spacing: .14em;
+        color: #8c3b2b;
+        font: 700 .7rem/1.4 "Cascadia Code", Consolas, monospace;
+        letter-spacing: .12em;
         text-transform: uppercase;
     }
     .header-band h1 {
         margin: 0 0 .75rem;
-        color: #20382d;
-        font: 500 clamp(2rem, 4vw, 3.1rem)/1.05 Georgia, 'Times New Roman', serif;
-        letter-spacing: -.035em;
+        color: var(--studio-ink);
+        font: 500 clamp(2rem, 4vw, 3.1rem)/1.05 Georgia, "Times New Roman", serif;
+        letter-spacing: -.025em;
     }
-    .header-band p { max-width: 72ch; margin: 0; color: #4d594e; font-size: 1rem; line-height: 1.7; }
-    .divider { margin: 2rem 0; border-top: 1px solid #d9d1c3; }
+    .header-band p { max-width: 72ch; margin: 0; color: var(--studio-muted); font-size: 1rem; line-height: 1.7; }
+    .divider { margin: 1.7rem 0; border-top: 1px solid var(--studio-border); }
+    .service-state { display: inline-flex; align-items: center; gap: .55rem; margin: .25rem 0 1rem; color: var(--studio-muted); font: 600 .68rem/1.4 "Cascadia Code", Consolas, monospace; letter-spacing: .07em; text-transform: uppercase; }
+    .service-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #1e6b43; }
+    .service-state--offline::before { background: #b84231; }
     .risk-critical, .risk-high, .risk-medium, .risk-low {
         position: relative;
         overflow: hidden;
         padding: 1.1rem 1.3rem;
-        border: 1px solid #d9d1c3;
+        border: 1px solid var(--studio-border);
         border-left: 3px solid currentColor;
-        border-radius: 0;
+        border-radius: 14px;
         line-height: 1.65;
     }
-    .risk-critical { color: #873b32; background: #f5e8e4; }
+    .risk-critical { color: #8c3b2b; background: #fdf0ec; }
     .risk-high { color: #89572f; background: #f6eee1; }
     .risk-medium { color: #78602c; background: #f5f0df; }
-    .risk-low { color: #41664d; background: #eaf0e7; }
+    .risk-low { color: #1e6b43; background: var(--studio-mint); }
     .driver-pill {
         display: inline-block;
         margin: .2rem .3rem .2rem 0;
         padding: .28rem .6rem;
-        border: 1px solid #d2c8b7;
+        border: 1px solid #c9bfb0;
         border-radius: 2px;
-        background: #f0eadf;
-        color: #34493a;
-        font: 500 .78rem/1.4 monospace;
+        background: var(--studio-accent-soft);
+        color: #4a4136;
+        font: 600 .76rem/1.4 "Cascadia Code", Consolas, monospace;
     }
-    .action-card { padding: 1rem 1.2rem; border-left: 2px solid #873b32; background: #fffdf8; }
-    .action-card strong { color: #20382d; }
+    .action-card { padding: 1rem 1.2rem; border-left: 3px solid var(--studio-accent); background: var(--studio-surface); }
+    .action-card strong { color: var(--studio-ink); }
     @media (max-width: 680px) {
-        .block-container { padding-top: 1.25rem; }
-        .header-band { padding: 1.35rem 0; margin-bottom: 1.25rem; }
+        .block-container { padding: 1rem 1rem 2rem; }
+        .header-band { padding: 1.1rem 0; margin-bottom: 1.25rem; }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -108,10 +130,15 @@ class _S(str, Enum):
 def _init_state() -> None:
     defaults = {
         "result":       None,
+        "result_profile": None,
         "state":        _S.IDLE,
         "error_msg":    None,
         "last_run":     None,
         "analyses_done": 0,
+        "batch_results": None,
+        "batch_errors": [],
+        "batch_error": None,
+        "batch_filename": None,
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -179,9 +206,9 @@ def _risk_dot(prob: float) -> str:
 
 
 def _risk_color(prob: float) -> str:
-    if prob >= 0.50: return "#873b32"
+    if prob >= 0.50: return "#b84231"
     if prob >= 0.03: return "#89672d"
-    return "#41664d"
+    return "#1e6b43"
 
 
 def _risk_css_class(risk: str) -> str:
@@ -201,11 +228,11 @@ def _gauge(prob: float) -> go.Figure:
         mode="gauge+number",
         value=round(prob * 100, 1),
         number={"suffix": "%", "font": {"size": 36, "color": _risk_color(prob), "family": "monospace"}},
-        title={"text": "Illustrative demo score", "font": {"size": 14, "color": "#536052", "family": "Georgia"}},
+        title={"text": "Illustrative demo score", "font": {"size": 14, "color": "#6e675c", "family": "Georgia, serif"}},
         gauge={
             "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": "#9ca3af"},
             "bar":  {"color": _risk_color(prob), "thickness": 0.25},
-            "bgcolor": "#fffdf8",
+            "bgcolor": "#ffffff",
             "borderwidth": 0,
             "steps": [
                 {"range": [0, 3], "color": "rgba(65,102,77,.13)"},
@@ -213,7 +240,7 @@ def _gauge(prob: float) -> go.Figure:
                 {"range": [50, 100], "color": "rgba(135,59,50,.13)"},
             ],
             "threshold": {
-                "line": {"color": "#873b32", "width": 2},
+                "line": {"color": "#b84231", "width": 2},
                 "thickness": 0.75,
                 "value": 50,
             },
@@ -224,7 +251,7 @@ def _gauge(prob: float) -> go.Figure:
         margin={"t": 30, "b": 0, "l": 20, "r": 20},
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={"family": "Georgia, Times New Roman, serif", "color": "#26372d"},
+        font={"family": "Georgia, Times New Roman, serif", "color": "#1c1917"},
     )
     return fig
 
@@ -251,7 +278,7 @@ def _before_after_chart(before: float, after: float, change_pct: float) -> go.Fi
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         showlegend=False,
-        font={"family": "Georgia, Times New Roman, serif", "color": "#26372d"},
+        font={"family": "Georgia, Times New Roman, serif", "color": "#1c1917"},
     )
     return fig
 
@@ -270,39 +297,30 @@ def _render_header() -> None:
 
 def _render_inputs() -> tuple[float, float, float]:
     """Render the customer input sliders and return (v1, v2, v3)."""
-    st.markdown("### Customer Profile")
+    st.markdown("### Behavioral signals")
     st.caption(
         "Use synthetic values only. The three numeric values are sent to the configured API. "
         "When Groq commentary is enabled, profile values and score context are also sent to Groq."
     )
 
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        v1 = st.slider(
-            "Monthly Usage Hours",
-            min_value=0, max_value=100, value=50,
-            key="profile_usage",
-            help="How many hours per month does this customer actively use the product?",
-        )
-        st.caption("0 = no engagement · 100 = power user")
-    with c2:
-        v2 = st.slider(
-            "Support Tickets / Month",
-            min_value=0, max_value=15, value=5,
-            key="profile_tickets",
-            help="Average number of support tickets raised each month.",
-        )
-        st.caption("0 = self-sufficient · 15 = constant friction")
-    with c3:
-        v3 = st.slider(
-            "Tenure (months)",
-            min_value=0, max_value=60, value=24,
-            key="profile_tenure",
-            help="How many months has this customer been with you?",
-        )
-        st.caption("0 = brand new · 60 = 5-year loyal customer")
-
-    st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
+    v1 = st.slider(
+        "Monthly usage hours",
+        min_value=0, max_value=100, value=50,
+        key="profile_usage",
+        help="How many hours per month does this customer actively use the product?",
+    )
+    v2 = st.slider(
+        "Support tickets per month",
+        min_value=0, max_value=15, value=5,
+        key="profile_tickets",
+        help="Average number of support tickets raised each month.",
+    )
+    v3 = st.slider(
+        "Customer tenure in months",
+        min_value=0, max_value=60, value=24,
+        key="profile_tenure",
+        help="How many months has this customer been with you?",
+    )
     return float(v1), float(v2), float(v3)
 
 
@@ -408,163 +426,90 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
 
 def _render_single_analysis_page() -> None:
     """Main single-customer analysis page."""
-    v1, v2, v3 = _render_inputs()
+    input_column, result_column = st.columns([0.9, 1.7], gap="large")
+    with input_column:
+        with st.container(border=True):
+            v1, v2, v3 = _render_inputs()
+            run_clicked = st.button("Analyse this profile", type="primary", width="stretch")
 
-    run_col, _ = st.columns([1, 3])
-    with run_col:
-        run_clicked = st.button("Analyse This Customer", type="primary", width="stretch")
+    with result_column:
+        if run_clicked:
+            st.session_state["state"] = _S.LOADING
+            with st.spinner("Checking the profile and preparing the demo explanation…"):
+                try:
+                    t0 = time.time()
+                    result = _analyze(v1, v2, v3)
+                    elapsed = time.time() - t0
 
-    if run_clicked:
-        st.session_state["state"] = _S.LOADING
-        with st.spinner("Thinking … this usually takes 5–10 seconds …"):
-            try:
-                t0 = time.time()
-                result = _analyze(v1, v2, v3)
-                elapsed = time.time() - t0
+                    st.session_state["result"] = result
+                    st.session_state["result_profile"] = (v1, v2, v3)
+                    st.session_state["state"] = _S.SUCCESS
+                    st.session_state["error_msg"] = None
+                    st.session_state["last_run"] = datetime.now()
+                    st.session_state["analyses_done"] += 1
 
-                st.session_state["result"]        = result
-                st.session_state["state"]         = _S.SUCCESS
-                st.session_state["error_msg"]     = None
-                st.session_state["last_run"]      = datetime.now()
-                st.session_state["analyses_done"] += 1
+                    st.success(f"Analysis complete in {elapsed:.1f} s")
 
-                st.success(f"Analysis complete in {elapsed:.1f} s")
+                except ValueError as exc:
+                    st.session_state["state"] = _S.ERROR
+                    st.session_state["error_msg"] = str(exc)
+                except ConnectionError:
+                    st.session_state["state"] = _S.ERROR
+                    st.session_state["error_msg"] = (
+                        "Cannot reach the backend API. "
+                        "It may still be waking up — wait 30 seconds and try again."
+                    )
+                except TimeoutError:
+                    st.session_state["state"] = _S.ERROR
+                    st.session_state["error_msg"] = (
+                        "The request timed out. The backend may be busy or unavailable; "
+                        "please try again shortly."
+                    )
+                except Exception as exc:
+                    logger.error("Single-profile analysis failed (%s)", type(exc).__name__)
+                    st.session_state["state"] = _S.ERROR
+                    st.session_state["error_msg"] = (
+                        "The analysis could not be completed. Check the API connection and retry."
+                    )
 
-            except ValueError as exc:
-                st.session_state["state"]     = _S.ERROR
-                st.session_state["error_msg"] = str(exc)
-            except ConnectionError:
-                st.session_state["state"]     = _S.ERROR
-                st.session_state["error_msg"] = (
-                    "Cannot reach the backend API. "
-                    "It may still be waking up — wait 30 seconds and try again."
-                )
-            except TimeoutError:
-                st.session_state["state"]     = _S.ERROR
-                st.session_state["error_msg"] = (
-                    "The request timed out. The backend may be busy or unavailable; "
-                    "please try again shortly."
-                )
-            except Exception as exc:
-                st.session_state["state"]     = _S.ERROR
-                st.session_state["error_msg"] = str(exc)
+        if st.session_state["state"] == _S.ERROR:
+            st.error(st.session_state.get("error_msg", "The analysis could not be completed."))
 
-    # ── Show error if any ──
-    if st.session_state["state"] == _S.ERROR:
-        err = st.session_state.get("error_msg", "Unknown error")
-        st.error(err)
-
-    # ── Show result ──
-    if st.session_state["state"] == _S.SUCCESS and st.session_state["result"]:
-        _render_result(st.session_state["result"], v1, v2, v3)
+        if st.session_state["state"] == _S.SUCCESS and st.session_state["result"]:
+            if st.session_state.get("result_profile") == (v1, v2, v3):
+                _render_result(st.session_state["result"], v1, v2, v3)
+            else:
+                st.warning("The profile changed after this analysis. Run it again to refresh the result.")
+        elif st.session_state["state"] != _S.ERROR:
+            st.info("Set the profile signals, then analyse to see the illustrative demo score and its limits.")
 
 
-def _render_batch_page() -> None:
-    """Batch CSV upload page."""
-    st.markdown("## Batch Analysis")
-    st.markdown("Upload at most 2 MB containing up to 20 rows. Each row can trigger an explanation request.")
-    st.warning(
-        "Use synthetic or de-identified numeric data only. Each row is sent to the configured API; "
-        "when Groq commentary is enabled, profile values and score context are also sent to Groq. "
-        "The demo model is not validated for customer decisions."
-    )
-
-    st.info(
-        "**CSV format:** columns must be named `v1`, `v2`, `v3` "
-        "(or `usage_hours`, `support_tickets`, `tenure_months`)."
-    )
-
-    sample_csv = "usage_hours,support_tickets,tenure_months\n75,2,36\n15,10,8\n50,5,24"
-    st.download_button("Download sample CSV", sample_csv, "sample.csv", "text/csv")
-
-    uploaded = st.file_uploader("Choose your CSV file", type="csv")
-    if uploaded is None:
-        return
-    if uploaded.size > 2 * 1024 * 1024:
-        st.error("CSV is larger than the 2 MB limit.")
-        return
-
-    try:
-        df = pd.read_csv(uploaded)
-    except Exception as exc:
-        st.error(f"Could not read CSV: {exc}")
-        return
-
-    # Normalise column names
-    col_map = {
-        "usage_hours": "v1", "usage": "v1",
-        "support_tickets": "v2", "tickets": "v2",
-        "tenure_months": "v3", "tenure": "v3",
-    }
-    df = df.rename(columns={k: v for k, v in col_map.items() if k in df.columns})
-
-    missing = {"v1", "v2", "v3"} - set(df.columns)
-    if missing:
-        st.error(f"CSV is missing columns: {', '.join(missing)}")
-        return
-
-    if len(df) == 0:
-        st.error("CSV contains no profile rows.")
-        return
-    if len(df) > 20:
-        st.error("CSV contains more than the 20 row limit.")
-        return
-
-    st.success(f"Loaded {len(df)} demo profiles")
-
-    progress = st.progress(0)
-    status   = st.empty()
-    results  = []
-
-    for idx, row in df.iterrows():
-        try:
-            res = _analyze(float(row["v1"]), float(row["v2"]), float(row["v3"]))
-            ds  = res.get("ds_output", {})
-            results.append({
-                "Customer #":    idx + 1,
-                "Usage hrs":     round(float(row["v1"]), 1),
-                "Support tkts":  int(round(float(row["v2"]))),
-                "Tenure (mo)":   int(round(float(row["v3"]))),
-                "Demo score %":  round(float(ds.get("churn_probability", 0)) * 100, 1),
-                "Risk":          ds.get("risk_level", "Unknown"),
-                "Interpretation": ds.get("interpretation", ""),
-            })
-        except Exception as exc:
-            status.warning(f"Row {idx+1} failed: {exc}")
-
-        progress.progress((idx + 1) / len(df))
-        status.text(f"Processing customer {idx+1} of {len(df)} …")
-        time.sleep(0.25)   # gentle rate limiting
-
-    progress.empty()
-    status.empty()
-
-    if not results:
-        st.error("No valid records could be processed.")
-        return
-
-    rdf = pd.DataFrame(results)
-
+def _render_batch_results(rdf: pd.DataFrame) -> None:
+    """Render a completed batch report without making additional API calls."""
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
-    st.markdown("### Summary")
+    st.markdown("### Batch summary")
 
-    high   = len(rdf[rdf["Demo score %"] >= 50])
+    high = len(rdf[rdf["Demo score %"] >= 50])
     medium = len(rdf[(rdf["Demo score %"] >= 3) & (rdf["Demo score %"] < 50)])
-    low    = len(rdf[rdf["Demo score %"] < 3])
+    low = len(rdf[rdf["Demo score %"] < 3])
 
     s1, s2, s3, s4 = st.columns(4)
-    s1.metric("High Risk",   high)
-    s2.metric("Medium Risk", medium)
-    s3.metric("Low Risk",    low)
-    s4.metric("Avg demo score", f"{rdf['Demo score %'].mean():.1f}%")
+    s1.metric("High demo band", high)
+    s2.metric("Medium demo band", medium)
+    s3.metric("Low demo band", low)
+    s4.metric("Average demo score", f"{rdf['Demo score %'].mean():.1f}%")
 
     fig = px.histogram(
         rdf, x="Demo score %", nbins=20,
         title="Illustrative demo score distribution",
-        color_discrete_sequence=["#873b32"],
+        color_discrete_sequence=["#b84231"],
     )
-    fig.update_layout(height=300, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                       font={"family": "Georgia, Times New Roman, serif", "color": "#26372d"})
+    fig.update_layout(
+        height=320,
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={"family": "Georgia, Times New Roman, serif", "color": "#1c1917"},
+    )
     st.plotly_chart(
         fig, width="stretch", key="batch_hist",
         alt="Histogram of illustrative demo scores across the uploaded sample profiles.",
@@ -574,41 +519,105 @@ def _render_batch_page() -> None:
         rdf.sort_values("Demo score %", ascending=False),
         width="stretch", height=400,
     )
-
     st.download_button(
         "Download results (CSV)",
         rdf.to_csv(index=False),
-        f"churn_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+        f"churn_demo_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
         "text/csv",
     )
 
 
-def _render_sidebar(backend_online: bool, v1: float = 0, v2: float = 0, v3: float = 0) -> str:
-    with st.sidebar:
-        st.markdown("## Navigation")
-        page = st.radio(
-            "Select mode",
-            ["Single Analysis", "Batch Upload"],
-            label_visibility="collapsed",
-        )
+def _render_batch_page() -> None:
+    """Collect, validate, then explicitly submit a bounded batch of demo profiles."""
+    st.markdown("## Batch profile studio")
+    st.caption("Upload a bounded CSV, review the disclosure, then choose when to run the analysis.")
+    st.warning(
+        "Use synthetic or de-identified numeric data only. Submitting sends each profile to the configured API; "
+        "when Groq commentary is enabled, profile values and score context are also sent to Groq. "
+        "This toy model is not validated for customer decisions."
+    )
+    st.info(
+        "**CSV fields:** `v1`, `v2`, `v3` or `usage_hours`, `support_tickets`, `tenure_months`. "
+        "Limits: 2 MB, 20 profiles; usage 0–100 hours, tickets 0–15 whole numbers, tenure 0–60 months."
+    )
 
-        st.markdown("---")
+    sample_csv = "usage_hours,support_tickets,tenure_months\n75,2,36\n15,10,8\n50,5,24"
+    st.download_button("Download sample CSV", sample_csv, "sample.csv", "text/csv")
 
-        # Backend status
-        if backend_online:
-            st.success("Backend: online")
+    uploaded = st.file_uploader("Choose a CSV file", type="csv", help="The file is not sent to the API until you select Analyze.")
+    submitted = st.button(
+        "Validate CSV and analyze",
+        type="primary",
+        width="stretch",
+        disabled=uploaded is None,
+    )
+
+    if submitted:
+        st.session_state["batch_results"] = None
+        st.session_state["batch_errors"] = []
+        st.session_state["batch_error"] = None
+        st.session_state["batch_filename"] = None
+
+        if uploaded is None:
+            st.session_state["batch_error"] = "Choose a CSV file before submitting."
         else:
-            st.warning(
-                "Backend offline.\n\n"
-                "Check the API URL and service status, then try again."
-            )
-            st.button(
-                "Retry backend connection",
-                key="retry_backend_connection",
-                width="stretch",
-                on_click=_refresh_backend_health,
-            )
+            try:
+                profiles = parse_batch_csv(uploaded.getvalue())
+            except ValueError as exc:
+                st.session_state["batch_error"] = str(exc)
+            else:
+                records: list[dict[str, Any]] = []
+                failures: list[str] = []
+                progress = st.progress(0)
+                status = st.empty()
+                with st.spinner("Checking profiles and requesting bounded demo results…"):
+                    for idx, row in profiles.iterrows():
+                        try:
+                            result = _analyze(float(row["v1"]), float(row["v2"]), float(row["v3"]))
+                            demo = result.get("ds_output", {})
+                            records.append({
+                                "Customer #": idx + 1,
+                                "Usage hrs": round(float(row["v1"]), 1),
+                                "Support tkts": int(row["v2"]),
+                                "Tenure (mo)": int(row["v3"]),
+                                "Demo score %": round(float(demo.get("churn_probability", 0)) * 100, 1),
+                                "Risk": demo.get("risk_level", "Unknown"),
+                                "Interpretation": demo.get("interpretation", ""),
+                            })
+                        except Exception as exc:
+                            logger.warning("Batch profile %d failed (%s)", idx + 1, type(exc).__name__)
+                            failures.append(f"Profile {idx + 1} could not be analyzed. Check the API connection and retry.")
 
+                        progress.progress((idx + 1) / len(profiles))
+                        status.text(f"Analyzed {idx + 1} of {len(profiles)} profiles…")
+                        if idx + 1 < len(profiles):
+                            time.sleep(0.25)
+
+                progress.empty()
+                status.empty()
+                st.session_state["batch_results"] = records
+                st.session_state["batch_errors"] = failures
+                st.session_state["batch_filename"] = uploaded.name
+                if not records:
+                    st.session_state["batch_error"] = "No profiles could be analyzed. Check the API connection and retry."
+
+    if st.session_state.get("batch_error"):
+        st.error(st.session_state["batch_error"])
+
+    results = st.session_state.get("batch_results")
+    if results:
+        st.success(f"Analysis complete · {len(results)} profiles · {st.session_state.get('batch_filename') or 'selected CSV'}")
+        failures = st.session_state.get("batch_errors") or []
+        if failures:
+            st.warning(f"{len(failures)} profile(s) could not be analyzed. No additional requests will run unless you submit the form again.")
+        st.caption("Results stay in this Streamlit session. Selecting or downloading files does not repeat API calls.")
+        _render_batch_results(pd.DataFrame(results))
+    elif not st.session_state.get("batch_error"):
+        st.caption("Choose a CSV and select **Validate CSV and analyze**. Uploading a file alone does not start requests.")
+
+
+def _render_sidebar(v1: float = 0, v2: float = 0, v3: float = 0) -> None:
+    with st.sidebar:
         # Live profile insights
         if v1 or v2 or v3:
             try:
@@ -642,7 +651,6 @@ def _render_sidebar(backend_online: bool, v1: float = 0, v2: float = 0, v3: floa
         if analyses > 0:
             st.metric("Analyses this session", analyses)
 
-    return page
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -660,9 +668,28 @@ def main() -> None:
         float(st.session_state.get("profile_tickets", 5)),
         float(st.session_state.get("profile_tenure", 24)),
     )
-    page = _render_sidebar(backend_ok, *profile)
-
+    _render_sidebar(*profile)
     _render_header()
+
+    mode_column, status_column = st.columns([1.1, 1.9], vertical_alignment="center")
+    with mode_column:
+        page = st.radio(
+            "Analysis mode",
+            ["Single Analysis", "Batch Upload"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="analysis_mode",
+        )
+    with status_column:
+        if backend_ok:
+            st.markdown("<div class='service-state'>Analysis API online · inputs sent only on submit</div>", unsafe_allow_html=True)
+        else:
+            st.markdown("<div class='service-state service-state--offline'>Analysis API offline</div>", unsafe_allow_html=True)
+            st.button(
+                "Retry backend connection",
+                key="retry_backend_connection",
+                on_click=_refresh_backend_health,
+            )
 
     if page == "Single Analysis":
         _render_single_analysis_page()
@@ -671,7 +698,7 @@ def main() -> None:
 
     st.markdown("""
     <div class="divider"></div>
-    <div style='text-align:center;color:#657064;font-size:12px;padding-bottom:20px;'>
+    <div style='text-align:center;color:#6e675c;font-size:12px;padding-bottom:20px;'>
         Churn Intelligence Platform · FastAPI + Streamlit
     </div>
     """, unsafe_allow_html=True)

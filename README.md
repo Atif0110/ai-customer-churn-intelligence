@@ -11,6 +11,7 @@ A small FastAPI and Streamlit prototype for exploring churn scoring, profile rul
 - A scikit-learn logistic-regression model trained on synthetic examples.
 - Rule-based explanation fallback; optional Groq commentary when configured.
 - Explicit input bounds, configured CORS origins, sanitized server errors, and bounded CSV uploads (2 MB, 20 rows).
+- Batch uploads are validated before any profile is sent; analysis starts only after the user selects the submit button, and results remain available during the Streamlit session without repeating API calls on reruns.
 
 The usage scenario only changes an input and compares the resulting toy score. It is not a causal estimate of an intervention. A lower or higher score does not establish that a retention action will affect churn.
 
