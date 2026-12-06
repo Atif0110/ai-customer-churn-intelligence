@@ -17,21 +17,21 @@ _FIELD_META = {
         "name": "Monthly Usage Hours",
         "min": 0,
         "max": 100,
-        "typical": "10–80",
+        "typical": "10 to 80",
         "description": "How many hours per month the customer actively uses the product.",
     },
     "v2": {
         "name": "Support Tickets",
         "min": 0,
         "max": 15,
-        "typical": "0–8",
+        "typical": "0 to 8",
         "description": "Number of support tickets raised per month.",
     },
     "v3": {
         "name": "Customer Tenure",
         "min": 0,
         "max": 60,
-        "typical": "6–48",
+        "typical": "6 to 48",
         "description": "How many months the customer has been with you.",
     },
 }
@@ -59,22 +59,22 @@ def _validate_one(key: str, value) -> Tuple[bool, Optional[str]]:
     # Must be numeric
     if not isinstance(value, (int, float)):
         return False, (
-            f"❌ {meta['name']} must be a number — got '{value}' instead.\n"
+            f"{meta['name']} must be a number; got '{value}' instead.\n"
             f"   {meta['description']}"
         )
 
     # Must be finite
     import math
     if math.isnan(value) or math.isinf(value):
-        return False, f"❌ {meta['name']} must be a real number, not {value}."
+        return False, f"{meta['name']} must be a finite real number; got {value}."
 
     # Must be in range
     lo, hi = meta["min"], meta["max"]
     if not (lo <= value <= hi):
         return False, (
-            f"❌ {meta['name']} is outside the expected range.\n\n"
+            f"{meta['name']} is outside the expected range.\n\n"
             f"   You entered  : {value}\n"
-            f"   Valid range  : {lo} – {hi}\n"
+            f"   Valid range  : {lo} to {hi}\n"
             f"   Typical range: {meta['typical']}\n\n"
             f"   {meta['description']}"
         )
@@ -91,28 +91,32 @@ def get_profile_insights(v1: float, v2: float, v3: float) -> List[str]:
 
     # Usage
     if v1 < 5:
-        insights.append("🔴 Near-zero usage — customer has essentially stopped engaging")
+        insights.append(
+            "Critical risk: near-zero usage; customer has essentially stopped engaging"
+        )
     elif v1 < 20:
-        insights.append("🟡 Low usage — disengagement is setting in")
+        insights.append("Watch: low usage; disengagement is setting in")
     elif v1 < 40:
-        insights.append("🟡 Below-average usage — room to grow engagement")
+        insights.append("Engagement opportunity: below-average usage; room to grow")
     elif v1 > 80:
-        insights.append("🟢 Power user — heavily invested in the product")
+        insights.append("Positive signal: power user; heavily invested in the product")
 
     # Support load
     if v2 > 10:
-        insights.append("⚠️ Very high support volume — customer is experiencing friction")
+        insights.append(
+            "High friction risk: very high support volume; customer is experiencing friction"
+        )
     elif v2 > 7:
-        insights.append("⚠️ Above-average support load — worth investigating why")
+        insights.append("Support signal: above-average support load; worth investigating why")
     elif v2 == 0:
-        insights.append("✅ Zero support tickets — fully self-sufficient")
+        insights.append("Positive signal: zero support tickets; fully self-sufficient")
 
     # Tenure
     if v3 < 3:
-        insights.append("🆕 Brand-new customer — still in onboarding, high churn window")
+        insights.append("New customer: still in onboarding; high churn window")
     elif v3 < 12:
-        insights.append("📅 Early-stage customer — evaluation period, needs attention")
+        insights.append("Early-stage customer: evaluation period; needs attention")
     elif v3 > 36:
-        insights.append("⭐ Long-term customer — high lifetime value, worth protecting")
+        insights.append("Long-term customer: high lifetime value; worth protecting")
 
-    return insights or ["📊 Balanced profile — no extreme signals detected"]
+    return insights or ["Balanced profile; no extreme signals detected"]

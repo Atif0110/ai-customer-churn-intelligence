@@ -154,7 +154,7 @@ def health() -> HealthResponse:
         message="API is reachable; scoring and explanation use demo behavior.",
         timestamp=datetime.now().isoformat(),
         components={
-            "api":        "✅ operational",
+            "api":        "operational",
             "demo_scorer": "loaded_on_first_analysis",
             "explanation_service": llm_status,
         },
@@ -171,9 +171,9 @@ def analyze(
     """
     Full churn analysis for a single customer.
 
-    - **v1**: Monthly usage hours (0–100)
-    - **v2**: Support tickets per month (0–15)
-    - **v3**: Customer tenure in months (0–60)
+    - **v1**: Monthly usage hours (0 to 100)
+    - **v2**: Support tickets per month (0 to 15)
+    - **v3**: Customer tenure in months (0 to 60)
     """
     t0 = time.time()
 
@@ -233,7 +233,7 @@ def simulate(
             status_code=400,
             detail=(
                 f"Applying a {change*100:.0f}% change would push usage to {adjusted_v1:.1f}, "
-                "which is outside [0–100].  Reduce the change amount."
+                "which is outside [0 to 100]. Reduce the change amount."
             ),
         )
 

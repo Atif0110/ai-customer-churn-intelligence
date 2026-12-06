@@ -377,7 +377,7 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
     st.markdown(
         f'<div class="{css_class}">'
         f'<strong style="color:{_risk_color(prob)}">{_risk_dot(prob)}</strong> '
-        f'<strong>{risk} Demo Band — {prob*100:.1f}% illustrative score</strong>'
+        f'<strong>{risk} Demo Band · {prob*100:.1f}% illustrative score</strong>'
         f'<br><br>{story}</div>',
         unsafe_allow_html=True,
     )
@@ -492,7 +492,7 @@ def _render_single_analysis_page() -> None:
                     st.session_state["state"] = _S.ERROR
                     st.session_state["error_msg"] = (
                         "Cannot reach the backend API. "
-                        "It may still be waking up — wait 30 seconds and try again."
+                        "It may still be waking up. Wait 30 seconds and try again."
                     )
                 except TimeoutError:
                     st.session_state["state"] = _S.ERROR
@@ -573,7 +573,7 @@ def _render_batch_page() -> None:
     )
     st.info(
         "**CSV fields:** `v1`, `v2`, `v3` or `usage_hours`, `support_tickets`, `tenure_months`. "
-        "Limits: 2 MB, 20 profiles; usage 0–100 hours, tickets 0–15 whole numbers, tenure 0–60 months."
+        "Limits: 2 MB, 20 profiles; usage 0 to 100 hours, tickets 0 to 15 whole numbers, tenure 0 to 60 months."
     )
 
     sample_csv = "usage_hours,support_tickets,tenure_months\n75,2,36\n15,10,8\n50,5,24"
@@ -698,9 +698,9 @@ def _render_sidebar(v1: float = 0, v2: float = 0, v3: float = 0) -> None:
 4. Run what-if simulations
 
 **Risk signals to watch:**
-- Usage < 20 h/mo → disengagement
-- Tickets > 7/mo → friction
-- Tenure < 18 mo → evaluation window
+- Usage under 20 h/mo: possible disengagement
+- More than 7 tickets/mo: possible support friction
+- Tenure under 18 mo: active evaluation period
 """)
 
         st.markdown("---")
