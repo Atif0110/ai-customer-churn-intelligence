@@ -33,7 +33,7 @@ def run_analysis(values: List[float]) -> Dict[str, Any]:
 
     t0        = time.time()
     ds_output = predict(values)
-    logger.info("✅ ML done in %.0f ms  →  risk=%s  prob=%.1f%%",
+    logger.info("✅ Demo scoring done in %.0f ms  →  band=%s  score=%.1f%%",
                 (time.time() - t0) * 1000,
                 ds_output["risk_level"],
                 ds_output["churn_probability"] * 100)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from html import escape
 import time
 from datetime import datetime
 from enum import Enum
@@ -18,6 +19,7 @@ st.set_page_config(
     page_icon="",
     layout="wide",
     initial_sidebar_state="expanded",
+    max_upload_size=2,
 )
 
 logger = logging.getLogger(__name__)
@@ -286,36 +288,8 @@ def _risk_css_class(prob: float) -> str:
 
 
 def _customer_story(prob: float, risk: str) -> str:
-    """Plain-English headline about what the score means for this customer."""
-    if prob >= 0.85:
-        return (
-            "This customer is in serious trouble. The warning signs are stacking up — "
-            "low engagement, friction with support, or a very short runway. "
-            "Without a targeted intervention in the next few days, they're likely gone."
-        )
-    if prob >= 0.65:
-        return (
-            "Red flags are showing. This customer hasn't reached the point of no return, "
-            "but the trajectory is moving in the wrong direction. A focused outreach "
-            "this week could change the outcome."
-        )
-    if prob >= 0.40:
-        return (
-            "There are a few early signals worth watching. Nothing alarming yet, "
-            "but this customer would benefit from a proactive check-in to make sure "
-            "they're getting value from the product."
-        )
-    if prob >= 0.20:
-        return (
-            "This customer looks stable. Engagement is solid and there are no major "
-            "friction signals. Keep up the good work and look for ways to deepen "
-            "the relationship."
-        )
-    return (
-        "This is a healthy, engaged customer. They're getting real value from the "
-        "product. Consider whether there's an opportunity to expand their usage "
-        "or turn them into an advocate."
-    )
+    """Avoid turning a toy model score into a customer outcome claim."""
+    return "Illustrative score from synthetic demo profiles; it is not a calibrated churn probability."
 
 
 # ── Plotly helpers ────────────────────────────────────────────────────────────
@@ -367,8 +341,8 @@ def _before_after_chart(before: float, after: float, change_pct: float) -> go.Fi
         width=0.4,
     ))
     fig.update_layout(
-        title=f"Simulated impact of +{change_pct:.0f}% usage increase",
-        yaxis={"title": "Churn Probability (%)", "range": [0, max(values) * 1.3]},
+        title=f"Illustrative score after changing usage input by +{change_pct:.0f}%",
+        yaxis={"title": "Illustrative demo score (%)", "range": [0, max(values) * 1.3]},
         xaxis={"title": ""},
         height=320,
         margin={"t": 50, "b": 40, "l": 50, "r": 20},
@@ -386,8 +360,8 @@ def _render_header() -> None:
     <div class="header-band">
         <span class="eyebrow">Churn Intelligence Platform</span>
         <h1>AI Customer Churn Intelligence</h1>
-        <p>Predict churn risk, understand the drivers behind it, and get an AI-generated
-        retention strategy — before you pick up the phone.</p>
+        <p>Explore an illustrative churn score and simple profile signals. This demo uses
+        hand-authored toy profiles and has not been validated on real customer outcomes.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -432,8 +406,6 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
     risk = ds.get("risk_level", "Unknown")
     drivers   = ds.get("drivers", [])
     interp    = ds.get("interpretation", "")
-    conf      = float(ds.get("confidence_score", 0))
-    pctile    = float(ds.get("percentile", 0))
 
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
     st.markdown("### Analysis Results")
@@ -444,7 +416,7 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
     st.markdown(
         f'<div class="{css_class}">'
         f'<strong style="color:{_risk_color(prob)}">{_risk_dot(prob)}</strong> '
-        f'<strong>{risk} Risk — {prob*100:.1f}% Churn Probability</strong>'
+        f'<strong>{risk} Demo Band — {prob*100:.1f}% illustrative score</strong>'
         f'<br><br>{story}</div>',
         unsafe_allow_html=True,
     )
@@ -452,11 +424,11 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
     st.markdown("")  # spacer
 
     # ── Metrics row ──
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Churn Probability", f"{prob*100:.1f}%")
-    m2.metric("Risk Level",        risk)
-    m3.metric("Model Confidence",  f"{conf*100:.0f}%")
-    m4.metric("Risk Percentile",   f"Top {pctile:.0f}%")
+    st.warning(ds.get("score_notice", "Demo score is not validated and must not guide real customer decisions."))
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Illustrative score", f"{prob*100:.1f}%")
+    m2.metric("Demo band", risk)
+    m3.metric("Validation status", "Not validated")
 
     # ── Gauge + interpretation ──
     g_col, i_col = st.columns([1, 1])
@@ -469,20 +441,21 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
 
         st.markdown("**Risk signals detected:**")
         driver_html = " ".join(
-            f'<span class="driver-pill">{d}</span>' for d in drivers
+            f'<span class="driver-pill">{escape(str(d))}</span>' for d in drivers
         )
         st.markdown(driver_html, unsafe_allow_html=True)
 
     # ── AI Explanation ──
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
-    st.markdown("### AI Retention Strategy")
-    with st.expander("Read the full analysis and action plan", expanded=True):
+    st.markdown("### Generated commentary")
+    st.caption("Commentary is based on the illustrative score and may not describe a real customer.")
+    with st.expander("Read the explanation", expanded=True):
         st.markdown(expl)
 
     # ── What-if simulation ──
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
     st.markdown("### What-If Simulation")
-    st.caption("Estimate how much churn risk would drop if this customer increased their usage.")
+    st.caption("Explore how this demo score changes when the usage input is adjusted; this is not a causal estimate.")
 
     sim_change = st.slider(
         "Simulate usage increase (%)",
@@ -497,12 +470,14 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
                 before = float(sim["before"])
                 after  = float(sim["after"])
                 impact = float(sim["impact"])
-                impr   = abs(sim.get("metadata", {}).get("improvement_percent", abs(impact * 100)))
+                score_change = float(
+                    sim.get("metadata", {}).get("relative_score_reduction_percent", 0.0)
+                )
 
                 sc1, sc2, sc3 = st.columns(3)
                 sc1.metric("Risk Before", f"{before*100:.1f}%")
                 sc2.metric("Risk After",  f"{after*100:.1f}%",  delta=f"{impact*100:+.1f}%")
-                sc3.metric("Reduction",   f"{impr:.1f}%")
+                sc3.metric("Relative score reduction", f"{score_change:+.1f}%")
 
                 st.plotly_chart(
                     _before_after_chart(before, after, float(sim_change)),
@@ -510,21 +485,10 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
                     key="sim_chart",
                 )
 
-                if impact < -0.15:
-                    st.success(
-                        f"**Strong impact.** Raising usage by {sim_change}% could cut "
-                        f"churn risk by {abs(impact)*100:.1f} percentage points."
-                    )
-                elif impact < 0:
-                    st.info(
-                        "**Moderate impact.** Usage improvement helps, but other factors "
-                        "may have more leverage — check the driver list above."
-                    )
-                else:
-                    st.warning(
-                        "**Limited impact.** Usage alone may not move the needle here. "
-                        "Focus on addressing the specific risk drivers listed."
-                    )
+                st.info(
+                    f"The illustrative score changed by {impact * 100:+.1f} percentage points "
+                    "for this input adjustment. This is not evidence of an intervention effect."
+                )
 
             except Exception as exc:
                 st.error(f"Simulation failed: {exc}")
@@ -586,7 +550,7 @@ def _render_single_analysis_page() -> None:
 def _render_batch_page() -> None:
     """Batch CSV upload page."""
     st.markdown("## Batch Analysis")
-    st.markdown("Upload a CSV to analyse multiple customers in one go.")
+    st.markdown("Upload at most 2 MB containing up to 20 rows. Each row can trigger an explanation request.")
 
     st.info(
         "**CSV format:** columns must be named `v1`, `v2`, `v3` "
@@ -598,6 +562,9 @@ def _render_batch_page() -> None:
 
     uploaded = st.file_uploader("Choose your CSV file", type="csv")
     if uploaded is None:
+        return
+    if uploaded.size > 2 * 1024 * 1024:
+        st.error("CSV is larger than the 2 MB limit.")
         return
 
     try:
@@ -619,7 +586,14 @@ def _render_batch_page() -> None:
         st.error(f"CSV is missing columns: {', '.join(missing)}")
         return
 
-    st.success(f"Loaded {len(df)} customers")
+    if len(df) == 0:
+        st.error("CSV contains no profile rows.")
+        return
+    if len(df) > 20:
+        st.error("CSV contains more than the 20 row limit.")
+        return
+
+    st.success(f"Loaded {len(df)} demo profiles")
 
     progress = st.progress(0)
     status   = st.empty()
@@ -634,7 +608,7 @@ def _render_batch_page() -> None:
                 "Usage hrs":     round(float(row["v1"]), 1),
                 "Support tkts":  int(round(float(row["v2"]))),
                 "Tenure (mo)":   int(round(float(row["v3"]))),
-                "Churn %":       round(float(ds.get("churn_probability", 0)) * 100, 1),
+                "Demo score %":  round(float(ds.get("churn_probability", 0)) * 100, 1),
                 "Risk":          ds.get("risk_level", "Unknown"),
                 "Interpretation": ds.get("interpretation", ""),
             })
@@ -657,19 +631,19 @@ def _render_batch_page() -> None:
     st.markdown("<div class='divider'></div>", unsafe_allow_html=True)
     st.markdown("### Summary")
 
-    high   = len(rdf[rdf["Churn %"] >= 60])
-    medium = len(rdf[(rdf["Churn %"] >= 30) & (rdf["Churn %"] < 60)])
-    low    = len(rdf[rdf["Churn %"] < 30])
+    high   = len(rdf[rdf["Demo score %"] >= 60])
+    medium = len(rdf[(rdf["Demo score %"] >= 30) & (rdf["Demo score %"] < 60)])
+    low    = len(rdf[rdf["Demo score %"] < 30])
 
     s1, s2, s3, s4 = st.columns(4)
     s1.metric("High Risk",   high)
     s2.metric("Medium Risk", medium)
     s3.metric("Low Risk",    low)
-    s4.metric("Avg Churn",   f"{rdf['Churn %'].mean():.1f}%")
+    s4.metric("Avg demo score", f"{rdf['Demo score %'].mean():.1f}%")
 
     fig = px.histogram(
-        rdf, x="Churn %", nbins=20,
-        title="Churn Probability Distribution",
+        rdf, x="Demo score %", nbins=20,
+        title="Illustrative demo score distribution",
         color_discrete_sequence=["#4f46e5"],
     )
     fig.update_layout(height=300, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
@@ -677,7 +651,7 @@ def _render_batch_page() -> None:
     st.plotly_chart(fig, use_container_width=True, key="batch_hist")
 
     st.dataframe(
-        rdf.sort_values("Churn %", ascending=False),
+        rdf.sort_values("Demo score %", ascending=False),
         use_container_width=True, height=400,
     )
 

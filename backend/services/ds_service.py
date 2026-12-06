@@ -22,9 +22,10 @@ class ChurnPrediction:
     churn_probability: float       # 0.0–1.0
     risk_level: str                # "Low" | "Medium" | "High"
     drivers: List[str]             # plain-English reasons
-    confidence_score: float        # 0.0–1.0, how certain the model is
-    percentile: float              # 0–100, relative to the population
+    confidence_score: float | None # unavailable without calibrated validation
+    percentile: float | None       # unavailable without a reference population
     interpretation: str            # one-liner for the UI header
+    score_notice: str
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -34,7 +35,8 @@ class ChurnPrediction:
 # Model training (happens once at import time)
 # ---------------------------------------------------------------------------
 
-# Representative SaaS customer samples:
+# Illustrative toy samples only. These are not customer records, are not a
+# representative training cohort, and cannot establish predictive accuracy.
 #   columns = [usage_hours/mo, support_tickets/mo, tenure_months]
 #   label   = 1 (churned)  /  0 (retained)
 #
@@ -112,46 +114,9 @@ def _classify_risk(prob: float) -> str:
     return "Low"
 
 
-def _confidence(v1: float, v2: float, v3: float) -> float:
-    """
-    Estimate model confidence.
-    Confidence decreases the further a customer sits from the training
-    distribution's centre.  Not a calibrated probability — just a useful
-    heuristic for surfacing "this is an unusual profile" in the UI.
-    """
-    centre = [50.0, 5.0, 24.0]
-    scale  = [50.0, 7.5, 24.0]
-    distances = [abs(v - c) / s for v, c, s in zip([v1, v2, v3], centre, scale)]
-    avg_dist = float(np.mean(distances))
-    return round(max(0.0, 1.0 - avg_dist * 0.30), 3)
-
-
-def _percentile(prob: float) -> float:
-    """Map churn probability to a 0–100 risk percentile."""
-    return round(min(100.0, max(0.0, prob * 100.0)), 1)
-
-
-def _interpretation(prob: float, risk: str, confidence: float) -> str:
-    """One-liner for the UI."""
-    if prob >= 0.85:
-        headline = "🚨 Critical — act within 24 hours"
-    elif prob >= 0.65:
-        headline = "🔴 High risk — prioritise this customer now"
-    elif prob >= 0.45:
-        headline = "🟡 Medium risk — schedule a proactive check-in"
-    elif prob >= 0.20:
-        headline = "🟢 Low risk — stable, keep an eye on trends"
-    else:
-        headline = "✅ Very healthy — expand the relationship"
-
-    conf_note = (
-        "high-confidence prediction"
-        if confidence > 0.80
-        else "moderate-confidence prediction"
-        if confidence > 0.50
-        else "low-confidence prediction (unusual profile)"
-    )
-    return f"{headline}  •  {conf_note}"
+def _interpretation(risk: str) -> str:
+    """State only the demo band; do not imply calibrated risk or urgency."""
+    return f"Illustrative {risk.lower()} demo band; validate against representative outcomes before use."
 
 
 # ---------------------------------------------------------------------------
@@ -186,21 +151,20 @@ def predict(values: List[float]) -> Dict[str, Any]:
     # --- enrich ---
     drivers     = _identify_drivers(v1, v2, v3)
     risk        = _classify_risk(prob)
-    conf        = _confidence(v1, v2, v3)
-    pctile      = _percentile(prob)
-    interp      = _interpretation(prob, risk, conf)
+    interp      = _interpretation(risk)
 
     result = ChurnPrediction(
         churn_probability=round(prob, 4),
         risk_level=risk,
         drivers=drivers,
-        confidence_score=conf,
-        percentile=pctile,
+        confidence_score=None,
+        percentile=None,
         interpretation=interp,
+        score_notice="Toy model trained on 18 hand-authored profiles; score is not calibrated or validated.",
     )
 
     logger.info(
-        "✅ Prediction → prob=%.2f%%  risk=%s  confidence=%.2f",
-        prob * 100, risk, conf,
+        "✅ Demo score → score=%.2f%%  band=%s",
+        prob * 100, risk,
     )
     return result.to_dict()
