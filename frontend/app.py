@@ -44,7 +44,7 @@ st.markdown("""
         --studio-mint: #e8f0e8;
     }
     .stApp { background: var(--studio-bg); color: var(--studio-ink); }
-    [data-testid="stSidebar"] { background: #f2ece0; border-right: 1px solid var(--studio-border); }
+    [data-testid="stSidebar"] { border-right: 1px solid var(--studio-border); }
     .block-container { max-width: 1380px; padding-top: 1.8rem; padding-bottom: 3rem; }
     h1, h2, h3, h4, p, label { font-family: "Segoe UI", system-ui, sans-serif; }
     h2, h3, h4 { color: var(--studio-ink); letter-spacing: -.02em; }

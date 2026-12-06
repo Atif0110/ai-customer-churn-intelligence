@@ -11,10 +11,11 @@ borderColor = "#d8d0c2"
 showWidgetBorder = true
 
 [theme.sidebar]
-backgroundColor = "#20382d"
-secondaryBackgroundColor = "#2a4638"
-textColor = "#f7f3ea"
-primaryColor = "#e4a06b"
+backgroundColor = "#f2ece0"
+secondaryBackgroundColor = "#eee8dc"
+textColor = "#26372d"
+primaryColor = "#873b32"
+borderColor = "#d8d0c2"
 
 [server]
 maxUploadSize = 2
