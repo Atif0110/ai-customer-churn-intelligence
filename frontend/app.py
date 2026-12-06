@@ -45,6 +45,26 @@ st.markdown("""
     }
     .stApp { background: var(--studio-bg); color: var(--studio-ink); }
     [data-testid="stSidebar"] { border-right: 1px solid var(--studio-border); }
+    .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: .8rem;
+        padding: .3rem .1rem 1.1rem;
+        margin: 0 0 1.15rem;
+    }
+    .sidebar-brand__mark { display: block; width: 44px; height: 44px; flex: 0 0 auto; }
+    .sidebar-brand__name {
+        color: #26372d;
+        font: 500 1.35rem/1.05 Georgia, "Times New Roman", serif;
+        letter-spacing: -.025em;
+    }
+    .sidebar-brand__caption {
+        margin-top: .32rem;
+        color: var(--studio-muted);
+        font: 600 .58rem/1.4 "Cascadia Code", Consolas, monospace;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
     .block-container { max-width: 1380px; padding-top: 1.8rem; padding-bottom: 3rem; }
     h1, h2, h3, h4, p, label { font-family: "Segoe UI", system-ui, sans-serif; }
     h2, h3, h4 { color: var(--studio-ink); letter-spacing: -.02em; }
@@ -618,6 +638,21 @@ def _render_batch_page() -> None:
 
 def _render_sidebar(v1: float = 0, v2: float = 0, v3: float = 0) -> None:
     with st.sidebar:
+        st.markdown("""
+<div class="sidebar-brand">
+  <svg class="sidebar-brand__mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <rect x="2" y="2" width="44" height="44" rx="14" fill="#26372d"/>
+    <circle cx="24" cy="24" r="15.5" fill="none" stroke="#f7f3ea" stroke-opacity=".42" stroke-width="1.4"/>
+    <path d="M10.8 25h7l3.1-6.1 5.2 11.4 3.1-6.2h7.6" fill="none" stroke="#f7f3ea" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>
+    <circle cx="36.8" cy="24.1" r="2.5" fill="#e4a06b"/>
+  </svg>
+  <div>
+    <div class="sidebar-brand__name">Tenureline</div>
+    <div class="sidebar-brand__caption">Retention intelligence</div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
         # Live profile insights
         if v1 or v2 or v3:
             try:
