@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 from html import escape
+from pathlib import Path
+import sys
 import time
 from datetime import datetime
 from enum import Enum
@@ -12,6 +14,10 @@ import plotly.express as px
 import plotly.graph_objects as go
 import requests
 import streamlit as st
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 # ── Page config (must be first Streamlit call) ──────────────────────────────
 st.set_page_config(
@@ -605,15 +611,17 @@ def _render_sidebar(backend_online: bool, v1: float = 0, v2: float = 0, v3: floa
 
         # Live profile insights
         if v1 or v2 or v3:
-            from backend.core.validators import get_profile_insights
             try:
+                from backend.core.validators import get_profile_insights
                 insights = get_profile_insights(v1, v2, v3)
+            except Exception:
+                logger.exception("Profile insights are unavailable; continuing without sidebar guidance.")
+                insights = []
+            if insights:
                 st.markdown("---")
                 st.markdown("**Profile insights:**")
                 for tip in insights:
                     st.markdown(f"- {tip}")
-            except Exception:
-                pass
 
         st.markdown("---")
         st.markdown("""

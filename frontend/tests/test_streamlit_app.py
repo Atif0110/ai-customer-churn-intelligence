@@ -1,3 +1,4 @@
+import builtins
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -20,6 +21,21 @@ def test_single_profile_page_renders_inputs_and_action() -> None:
     assert not app.exception
     assert len(app.slider) == 3
     assert any(button.label == "Analyse This Customer" for button in app.button)
+
+
+def test_optional_profile_insights_import_failure_does_not_crash_ui() -> None:
+    original_import = builtins.__import__
+
+    def fail_optional_insights(name, *args, **kwargs):
+        if name == "backend.core.validators":
+            raise ModuleNotFoundError("simulated optional module lookup failure")
+        return original_import(name, *args, **kwargs)
+
+    with patch("builtins.__import__", side_effect=fail_optional_insights):
+        app = _render_app()
+
+    assert not app.exception
+    assert len(app.slider) == 3
 
 
 def test_analysis_connection_failure_is_explained() -> None:
