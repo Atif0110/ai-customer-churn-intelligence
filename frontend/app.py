@@ -16,10 +16,9 @@ import streamlit as st
 # ── Page config (must be first Streamlit call) ──────────────────────────────
 st.set_page_config(
     page_title="Churn Intelligence",
-    page_icon="",
+    page_icon="◉",
     layout="wide",
     initial_sidebar_state="expanded",
-    max_upload_size=2,
 )
 
 logger = logging.getLogger(__name__)
@@ -27,177 +26,58 @@ logger = logging.getLogger(__name__)
 # ── CSS ─────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
-
-    :root {
-        --ink-900:#0b1220; --ink-700:#1e293b; --ink-500:#64748b; --ink-300:#cbd5e1;
-        --surface:#ffffff; --surface-muted:#f8fafc; --border:#e6e9f0;
-        --accent:#4f46e5; --accent-soft:#eef2ff;
-        --danger:#dc2626; --warn:#ea580c; --caution:#ca8a04; --ok:#16a34a;
-        --shadow-sm: 0 1px 2px rgba(15,23,42,.04), 0 1px 1px rgba(15,23,42,.03);
-        --shadow-md: 0 4px 10px rgba(15,23,42,.06), 0 2px 4px rgba(15,23,42,.04);
-        --shadow-lg: 0 12px 28px rgba(15,23,42,.10), 0 4px 10px rgba(15,23,42,.05);
-    }
-
-    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        color: var(--ink-700);
-    }
-    code, .stCode, [data-testid="stMetricValue"] { font-family: 'JetBrains Mono', monospace; }
-
-    .stApp { background: var(--surface-muted); }
-    .block-container { padding-top: 2rem; max-width: 1180px; }
-
-    /* ── Header band ── */
+    .block-container { max-width: 1320px; padding-top: 2.5rem; }
     .header-band {
-        background: linear-gradient(120deg, #0b1220 0%, #1e2a4a 55%, #4f46e5 130%);
-        color: white;
-        padding: 40px 44px;
-        border-radius: 18px;
-        margin-bottom: 32px;
-        box-shadow: var(--shadow-lg);
-        position: relative;
-        overflow: hidden;
-    }
-    .header-band::after {
-        content: "";
-        position: absolute; top: -60px; right: -60px;
-        width: 220px; height: 220px; border-radius: 50%;
-        background: radial-gradient(circle, rgba(255,255,255,.12), transparent 70%);
+        padding: 2rem 0 1.8rem;
+        margin: 0 0 2rem;
+        border-top: 1px solid #c9c0b1;
+        border-bottom: 1px solid #c9c0b1;
     }
     .header-band .eyebrow {
-        display:inline-block; font-size:11px; font-weight:700; letter-spacing:.12em;
-        text-transform:uppercase; color:#a5b4fc; margin-bottom:10px;
+        display: block;
+        margin-bottom: .8rem;
+        color: #873b32;
+        font: 600 .72rem/1.4 monospace;
+        letter-spacing: .14em;
+        text-transform: uppercase;
     }
-    .header-band h1 { margin:0 0 8px 0; font-size:30px; font-weight:800; letter-spacing:-.01em; }
-    .header-band p  { margin:0; opacity:.78; font-size:15px; font-weight:400; max-width:560px; }
-
-    /* ── Section headings in the white/light areas get the accent blue,
-         so they pop and stay clearly readable. ── */
-    [data-testid="stMarkdownContainer"] h3,
-    [data-testid="stMarkdownContainer"] h4 {
-        color: var(--accent) !important;
+    .header-band h1 {
+        margin: 0 0 .75rem;
+        color: #20382d;
+        font: 500 clamp(2rem, 4vw, 3.1rem)/1.05 Georgia, 'Times New Roman', serif;
+        letter-spacing: -.035em;
     }
-
-    /* ── Force dark, readable text for all widget labels, captions, and
-         body copy in the main content area. This is the actual fix for
-         labels/captions rendering invisible — relying on the theme alone
-         was not enough in this environment. ── */
-    [data-testid="stWidgetLabel"] p,
-    [data-testid="stWidgetLabel"] label,
-    [data-testid="stCaptionContainer"] p,
-    [data-testid="stCaptionContainer"],
-    [data-testid="stMarkdownContainer"] p,
-    [data-testid="stMarkdownContainer"] li,
-    [data-testid="stMarkdownContainer"] strong {
-        color: var(--ink-700) !important;
-    }
-
-    .driver-pill { color: var(--accent) !important; }
-
-    /* ── Metric cards ── */
-    [data-testid="stMetric"] {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 16px 18px 12px;
-        box-shadow: var(--shadow-sm);
-    }
-    [data-testid="stMetricValue"] { font-size: 26px; font-weight: 700; color: var(--ink-900); }
-    [data-testid="stMetricLabel"] { font-size: 11px; color: var(--ink-500); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
-
-    /* ── Risk callouts ── */
+    .header-band p { max-width: 72ch; margin: 0; color: #4d594e; font-size: 1rem; line-height: 1.7; }
+    .divider { margin: 2rem 0; border-top: 1px solid #d9d1c3; }
     .risk-critical, .risk-high, .risk-medium, .risk-low {
-        border-radius: 14px; padding: 20px 24px; box-shadow: var(--shadow-sm);
-        border-left: none; position: relative; overflow: hidden;
+        position: relative;
+        overflow: hidden;
+        padding: 1.1rem 1.3rem;
+        border: 1px solid #d9d1c3;
+        border-left: 3px solid currentColor;
+        border-radius: 0;
+        line-height: 1.65;
     }
-    .risk-critical { background:#fef2f2; }
-    .risk-high     { background:#fff7ed; }
-    .risk-medium   { background:#fefce8; }
-    .risk-low      { background:#f0fdf4; }
-    .risk-critical::before, .risk-high::before, .risk-medium::before, .risk-low::before {
-        content:""; position:absolute; left:0; top:0; bottom:0; width:5px;
-    }
-    .risk-critical::before { background: var(--danger); }
-    .risk-high::before     { background: var(--warn); }
-    .risk-medium::before   { background: var(--caution); }
-    .risk-low::before      { background: var(--ok); }
-
-    /* ── Driver pills ── */
+    .risk-critical { color: #873b32; background: #f5e8e4; }
+    .risk-high { color: #89572f; background: #f6eee1; }
+    .risk-medium { color: #78602c; background: #f5f0df; }
+    .risk-low { color: #41664d; background: #eaf0e7; }
     .driver-pill {
         display: inline-block;
-        background: var(--accent-soft);
-        border: 1px solid #d8ddfd;
-        border-radius: 999px;
-        padding: 5px 14px;
-        font-size: 12.5px;
-        font-weight: 600;
-        margin: 3px 5px 3px 0;
-        color: var(--accent);
+        margin: .2rem .3rem .2rem 0;
+        padding: .28rem .6rem;
+        border: 1px solid #d2c8b7;
+        border-radius: 2px;
+        background: #f0eadf;
+        color: #34493a;
+        font: 500 .78rem/1.4 monospace;
     }
-
-    /* ── Divider ── */
-    .divider { margin: 32px 0; border-top: 1px solid var(--border); }
-
-    /* ── Action card ── */
-    .action-card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-left: 3px solid var(--accent);
-        border-radius: 10px;
-        padding: 16px 20px;
-        margin-bottom: 10px;
-        box-shadow: var(--shadow-sm);
+    .action-card { padding: 1rem 1.2rem; border-left: 2px solid #873b32; background: #fffdf8; }
+    .action-card strong { color: #20382d; }
+    @media (max-width: 680px) {
+        .block-container { padding-top: 1.25rem; }
+        .header-band { padding: 1.35rem 0; margin-bottom: 1.25rem; }
     }
-    .action-card strong { color: var(--ink-900); }
-
-    /* ── Buttons ── */
-    .stButton > button, .stDownloadButton > button {
-        border-radius: 10px;
-        font-weight: 600;
-        border: 1px solid var(--border);
-        box-shadow: var(--shadow-sm);
-        transition: all .15s ease;
-    }
-    .stButton > button:hover, .stDownloadButton > button:hover {
-        box-shadow: var(--shadow-md);
-        transform: translateY(-1px);
-    }
-    .stButton > button[kind="primary"] {
-        background: var(--accent);
-        border: none;
-        color: white !important;
-    }
-    .stButton > button[kind="primary"] p { color: white !important; }
-    .stButton > button[kind="primary"]:hover { background:#4338ca; }
-
-    /* ── Sidebar ── */
-    section[data-testid="stSidebar"] {
-        background: var(--ink-900);
-    }
-    section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-    section[data-testid="stSidebar"] .stRadio label {
-        border-radius: 8px; padding: 6px 10px; transition: background .12s ease;
-    }
-    section[data-testid="stSidebar"] .stRadio label:hover { background: rgba(255,255,255,.06); }
-
-    /* ── Tables ── */
-    [data-testid="stDataFrame"] { border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); }
-
-    /* ── Fade-in on results ── */
-    .risk-critical, .risk-high, .risk-medium, .risk-low {
-        animation: fadeUp .35s ease both;
-    }
-    @keyframes fadeUp {
-        from { opacity: 0; transform: translateY(6px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ── This must stay the LAST rule in the stylesheet: it guarantees the
-         header band's white text always wins, even against the dark-text
-         rules above that share the same selector specificity. ── */
-    .header-band, .header-band * { color: white !important; }
-    .header-band .eyebrow { color: #a5b4fc !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -241,27 +121,49 @@ def _backend_ok() -> bool:
         return False
 
 
+def _refresh_backend_health() -> None:
+    st.session_state["backend_ok"] = _backend_ok()
+
+
 def _analyze(v1: float, v2: float, v3: float) -> Dict[str, Any]:
-    r = requests.post(
-        f"{API_URL}/analyze",
-        params={"v1": v1, "v2": v2, "v3": v3},
-        timeout=TIMEOUT,
-    )
+    try:
+        r = requests.post(
+            f"{API_URL}/analyze",
+            params={"v1": v1, "v2": v2, "v3": v3},
+            timeout=TIMEOUT,
+        )
+    except requests.Timeout as exc:
+        raise TimeoutError("The backend did not respond before the 30 second timeout.") from exc
+    except requests.RequestException as exc:
+        raise ConnectionError("The churn API could not be reached. Check its URL and availability.") from exc
     if r.status_code == 200:
         return r.json()
-    err = r.json().get("error", r.json().get("detail", "Backend error"))
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    err = body.get("error", body.get("detail", f"Backend returned HTTP {r.status_code}."))
     raise ValueError(err) if r.status_code == 400 else Exception(err)
 
 
 def _simulate(v1: float, v2: float, v3: float, change: float) -> Dict[str, Any]:
-    r = requests.post(
-        f"{API_URL}/simulate",
-        params={"v1": v1, "v2": v2, "v3": v3, "change": change / 100},
-        timeout=TIMEOUT,
-    )
+    try:
+        r = requests.post(
+            f"{API_URL}/simulate",
+            params={"v1": v1, "v2": v2, "v3": v3, "change": change / 100},
+            timeout=TIMEOUT,
+        )
+    except requests.Timeout as exc:
+        raise TimeoutError("The simulation timed out after 30 seconds.") from exc
+    except requests.RequestException as exc:
+        raise ConnectionError("The churn API could not be reached for simulation.") from exc
     if r.status_code == 200:
         return r.json()
-    err = r.json().get("error", r.json().get("detail", "Simulation failed"))
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    err = body.get("error", body.get("detail", f"Simulation failed with HTTP {r.status_code}."))
     raise Exception(err)
 
 
@@ -271,9 +173,9 @@ def _risk_dot(prob: float) -> str:
 
 
 def _risk_color(prob: float) -> str:
-    if prob >= 0.50: return "#dc2626"
-    if prob >= 0.03: return "#ca8a04"
-    return "#16a34a"
+    if prob >= 0.50: return "#873b32"
+    if prob >= 0.03: return "#89672d"
+    return "#41664d"
 
 
 def _risk_css_class(risk: str) -> str:
@@ -292,20 +194,20 @@ def _gauge(prob: float) -> go.Figure:
     fig = go.Figure(go.Indicator(
         mode="gauge+number",
         value=round(prob * 100, 1),
-        number={"suffix": "%", "font": {"size": 36, "color": _risk_color(prob), "family": "JetBrains Mono"}},
-        title={"text": "Churn Risk Score", "font": {"size": 14, "color": "#64748b"}},
+        number={"suffix": "%", "font": {"size": 36, "color": _risk_color(prob), "family": "monospace"}},
+        title={"text": "Illustrative demo score", "font": {"size": 14, "color": "#536052", "family": "Georgia"}},
         gauge={
             "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": "#9ca3af"},
             "bar":  {"color": _risk_color(prob), "thickness": 0.25},
-            "bgcolor": "white",
+            "bgcolor": "#fffdf8",
             "borderwidth": 0,
             "steps": [
-                {"range": [0, 3], "color": "rgba(22,163,74,.12)"},
-                {"range": [3, 50], "color": "rgba(202,138,4,.12)"},
-                {"range": [50, 100], "color": "rgba(220,38,38,.12)"},
+                {"range": [0, 3], "color": "rgba(65,102,77,.13)"},
+                {"range": [3, 50], "color": "rgba(137,103,45,.13)"},
+                {"range": [50, 100], "color": "rgba(135,59,50,.13)"},
             ],
             "threshold": {
-                "line": {"color": "#dc2626", "width": 2},
+                "line": {"color": "#873b32", "width": 2},
                 "thickness": 0.75,
                 "value": 50,
             },
@@ -316,7 +218,7 @@ def _gauge(prob: float) -> go.Figure:
         margin={"t": 30, "b": 0, "l": 20, "r": 20},
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={"family": "Plus Jakarta Sans"},
+        font={"family": "Georgia, Times New Roman, serif", "color": "#26372d"},
     )
     return fig
 
@@ -343,7 +245,7 @@ def _before_after_chart(before: float, after: float, change_pct: float) -> go.Fi
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         showlegend=False,
-        font={"family": "Plus Jakarta Sans"},
+        font={"family": "Georgia, Times New Roman, serif", "color": "#26372d"},
     )
     return fig
 
@@ -352,7 +254,7 @@ def _before_after_chart(before: float, after: float, change_pct: float) -> go.Fi
 def _render_header() -> None:
     st.markdown("""
     <div class="header-band">
-        <span class="eyebrow">Churn Intelligence Platform</span>
+        <span class="eyebrow">CUSTOMER RETENTION · ANALYTICAL DESK</span>
         <h1>AI Customer Churn Intelligence</h1>
         <p>Explore an illustrative churn score and simple profile signals. This demo uses
         hand-authored toy profiles and has not been validated on real customer outcomes.</p>
@@ -363,13 +265,17 @@ def _render_header() -> None:
 def _render_inputs() -> tuple[float, float, float]:
     """Render the customer input sliders and return (v1, v2, v3)."""
     st.markdown("### Customer Profile")
-    st.caption("Adjust the sliders to match this customer's metrics.")
+    st.caption(
+        "Use synthetic values only. The three numeric values are sent to the configured API. "
+        "When Groq commentary is enabled, profile values and score context are also sent to Groq."
+    )
 
     c1, c2, c3 = st.columns(3)
     with c1:
         v1 = st.slider(
             "Monthly Usage Hours",
             min_value=0, max_value=100, value=50,
+            key="profile_usage",
             help="How many hours per month does this customer actively use the product?",
         )
         st.caption("0 = no engagement · 100 = power user")
@@ -377,6 +283,7 @@ def _render_inputs() -> tuple[float, float, float]:
         v2 = st.slider(
             "Support Tickets / Month",
             min_value=0, max_value=15, value=5,
+            key="profile_tickets",
             help="Average number of support tickets raised each month.",
         )
         st.caption("0 = self-sufficient · 15 = constant friction")
@@ -384,6 +291,7 @@ def _render_inputs() -> tuple[float, float, float]:
         v3 = st.slider(
             "Tenure (months)",
             min_value=0, max_value=60, value=24,
+            key="profile_tenure",
             help="How many months has this customer been with you?",
         )
         st.caption("0 = brand new · 60 = 5-year loyal customer")
@@ -427,7 +335,10 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
     # ── Gauge + interpretation ──
     g_col, i_col = st.columns([1, 1])
     with g_col:
-        st.plotly_chart(_gauge(prob), use_container_width=True, key="gauge_chart")
+        st.plotly_chart(
+            _gauge(prob), width="stretch", key="gauge_chart",
+            alt="Illustrative demo score gauge. The score is not calibrated or validated.",
+        )
     with i_col:
         st.markdown("#### What this score means")
         st.markdown(f"**{interp}**")
@@ -475,8 +386,9 @@ def _render_result(result: Dict[str, Any], v1: float, v2: float, v3: float) -> N
 
                 st.plotly_chart(
                     _before_after_chart(before, after, float(sim_change)),
-                    use_container_width=True,
+                    width="stretch",
                     key="sim_chart",
+                    alt="Comparison of illustrative demo scores before and after an input change.",
                 )
 
                 st.info(
@@ -494,7 +406,7 @@ def _render_single_analysis_page() -> None:
 
     run_col, _ = st.columns([1, 3])
     with run_col:
-        run_clicked = st.button("Analyse This Customer", type="primary", use_container_width=True)
+        run_clicked = st.button("Analyse This Customer", type="primary", width="stretch")
 
     if run_clicked:
         st.session_state["state"] = _S.LOADING
@@ -545,6 +457,11 @@ def _render_batch_page() -> None:
     """Batch CSV upload page."""
     st.markdown("## Batch Analysis")
     st.markdown("Upload at most 2 MB containing up to 20 rows. Each row can trigger an explanation request.")
+    st.warning(
+        "Use synthetic or de-identified numeric data only. Each row is sent to the configured API; "
+        "when Groq commentary is enabled, profile values and score context are also sent to Groq. "
+        "The demo model is not validated for customer decisions."
+    )
 
     st.info(
         "**CSV format:** columns must be named `v1`, `v2`, `v3` "
@@ -638,15 +555,18 @@ def _render_batch_page() -> None:
     fig = px.histogram(
         rdf, x="Demo score %", nbins=20,
         title="Illustrative demo score distribution",
-        color_discrete_sequence=["#4f46e5"],
+        color_discrete_sequence=["#873b32"],
     )
     fig.update_layout(height=300, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                       font={"family": "Plus Jakarta Sans"})
-    st.plotly_chart(fig, use_container_width=True, key="batch_hist")
+                       font={"family": "Georgia, Times New Roman, serif", "color": "#26372d"})
+    st.plotly_chart(
+        fig, width="stretch", key="batch_hist",
+        alt="Histogram of illustrative demo scores across the uploaded sample profiles.",
+    )
 
     st.dataframe(
         rdf.sort_values("Demo score %", ascending=False),
-        use_container_width=True, height=400,
+        width="stretch", height=400,
     )
 
     st.download_button(
@@ -675,6 +595,12 @@ def _render_sidebar(backend_online: bool, v1: float = 0, v2: float = 0, v3: floa
             st.warning(
                 "Backend offline.\n\n"
                 "Check the API URL and service status, then try again."
+            )
+            st.button(
+                "Retry backend connection",
+                key="retry_backend_connection",
+                width="stretch",
+                on_click=_refresh_backend_health,
             )
 
         # Live profile insights
@@ -720,11 +646,13 @@ def main() -> None:
         st.session_state["backend_ok"] = _backend_ok()
     backend_ok: bool = st.session_state["backend_ok"]
 
-    # We need v1/v2/v3 for the sidebar insights — read from session or use defaults
-    result = st.session_state.get("result")
-    last_v1 = float(result["ds_output"].get("churn_probability", 0)) if result else 0.0
-
-    page = _render_sidebar(backend_ok)
+    # Keep sidebar guidance tied to the same profile values shown in the inputs.
+    profile = (
+        float(st.session_state.get("profile_usage", 50)),
+        float(st.session_state.get("profile_tickets", 5)),
+        float(st.session_state.get("profile_tenure", 24)),
+    )
+    page = _render_sidebar(backend_ok, *profile)
 
     _render_header()
 
@@ -735,7 +663,7 @@ def main() -> None:
 
     st.markdown("""
     <div class="divider"></div>
-    <div style='text-align:center;color:#94a3b8;font-size:12px;padding-bottom:20px;'>
+    <div style='text-align:center;color:#657064;font-size:12px;padding-bottom:20px;'>
         Churn Intelligence Platform · FastAPI + Streamlit
     </div>
     """, unsafe_allow_html=True)

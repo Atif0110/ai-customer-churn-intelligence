@@ -42,7 +42,7 @@ LLM_PROVIDER=groq
 ALLOWED_ORIGINS=https://ai-customer-churn-intelligence.streamlit.app,http://localhost:8501
 ```
 
-Without a Groq key, the app returns rule-based commentary. Only Groq is implemented; OpenAI and Gemini providers are not included. Analysis inputs are processed in memory and are not saved by the API.
+The Streamlit app sends entered profile values and uploaded CSV rows to the configured API. Without a Groq key, the API returns rule-based commentary. When Groq is configured, the API also sends profile values and score context to Groq to generate commentary. Only Groq is implemented; OpenAI and Gemini providers are not included. The API processes analysis inputs in memory and does not save them, but this does not prevent the configured Groq provider from receiving the values described above. Use synthetic or de-identified data only.
 
 The API applies a per-process limit of 30 `/analyze` requests per client IP per minute to reduce accidental or abusive Groq usage. The in-memory limiter resets on restart and does not coordinate across multiple workers or instances; use an edge rate limiter for a public multi-instance deployment.
 
@@ -61,7 +61,7 @@ Health reports API reachability, that the demo scorer loads on the first analysi
 
 ```powershell
 python -m pip install -r requirements-dev.txt
-python -m pytest backend/tests
+python -m pytest
 ```
 
 The demo needs a real churn dataset, an agreed target definition, leakage checks, cohort-aware validation, calibration, subgroup analysis, and monitoring before its scores can support decisions.
